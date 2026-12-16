@@ -1,0 +1,171 @@
+:root {
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif;
+  color: #000;
+  background: transparent;
+  font-synthesis: none;
+}
+
+* { box-sizing: border-box; }
+html, body, #root { margin: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; }
+body { user-select: none; -webkit-user-select: none; }
+
+.widget {
+  width: 100%;
+  height: 100%;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  cursor: grab;
+}
+
+.cover-card, .playback-controls, .now-playing {
+  background: #fff;
+  border-radius: 20px;
+  box-shadow: 0 0 0 1px #bfbdbd, 0 0 0 .5px #ededed0d, 0 1px 2px #2828280d, 0 0 0 2px #12121205;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.cover-card { width: 242px; height: 174px; padding: 8px 21.5px; }
+.cover-display { width: 199px; height: 120px; }
+.covers { width: 100%; height: 100%; position: relative; perspective: 400px; }
+.cover {
+  position: absolute;
+  left: calc(50% - 40px);
+  top: 20px;
+  width: 80px;
+  height: 80px;
+  transform-origin: center;
+  transition: transform 320ms cubic-bezier(.22, .7, .25, 1);
+  will-change: transform;
+  -webkit-box-reflect: below 1px linear-gradient(transparent 65%, #fff3);
+  pointer-events: none;
+}
+.cover img { display: block; width: 80px; height: 80px; object-fit: cover; }
+.album-title { width: 199px; margin: 0; font-size: 8px; font-weight: 400; line-height: 20px; text-align: center; }
+
+.playback-controls { display: flex; align-items: center; gap: 10px; padding: 8px 24px; }
+.playback-controls button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 10px;
+  background: #fff;
+  color: #787878;
+  box-shadow: 0 0 0 2px #12121205, 0 1px 2px #2828280d;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.playback-controls button:hover { background: #f6f6f6; }
+.playback-controls button:active { background: #ededed; }
+.playback-controls button:focus-visible { outline: 2px solid #929292; outline-offset: 3px; }
+.playback-controls img { display: block; pointer-events: none; }
+.playback-controls svg { display: block; fill: currentColor; }
+.rewind-icon { transform: scaleX(-1); }
+
+@media (prefers-reduced-motion: reduce) { .cover { transition: none; } }
+
+/* Now Playing: grid keeps the text/artwork row independent of the timeline. */
+.now-playing {
+  width: 242px;
+  height: 174px;
+  padding: 32px 26px 27px;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) 13px;
+  row-gap: 18px;
+  animation: reveal-track 180ms ease-out;
+}
+.now-playing-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 74px;
+  column-gap: 22px;
+  align-items: center;
+  min-height: 0;
+}
+.selected-track {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.selected-track h1, .selected-track p {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 14px;
+}
+.selected-track h1 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.selected-track p {
+  color: #6e6d6d;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.selected-artwork {
+  width: 74px;
+  height: 82px;
+  display: grid;
+  place-items: center;
+}
+.selected-artwork img {
+  display: block;
+  width: 74px;
+  height: 74px;
+  object-fit: contain;
+  pointer-events: none;
+}
+.playback-progress {
+  position: relative;
+  justify-self: center;
+  width: 171px;
+  max-width: 100%;
+  height: 13px;
+  border-radius: 10px;
+  background: #fafafa;
+  box-shadow: inset 0 0 0 1px #ededed80;
+  overflow: hidden;
+  isolation: isolate;
+}
+/* Keep the outer half-opacity stroke visible over both empty and filled track. */
+.playback-progress::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid #ededed80;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.playback-progress-fill {
+  height: 100%;
+  border: 1px solid #ededed80;
+  border-radius: inherit;
+  background: linear-gradient(180deg, #00a2ef 0%, #00a9f2 63.528%, #29daf7 100%);
+  box-shadow: inset 0 -4px 5px 2px #dad4d44d;
+  transition: width 120ms linear;
+}
+/* A true zero state has no leftover blue stroke at the start of a song. */
+.playback-progress-fill[data-empty="true"] { border-width: 0; }
+@keyframes reveal-track { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .now-playing { animation: none; }
+  .playback-progress-fill { transition: none; }
+}
+
+.library-empty { height: 158px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; text-align: center; }
+.library-empty p { margin: 0; font-size: 12px; font-weight: 600; }
+.library-empty small { font-size: 9px; color: #737373; line-height: 1.4; }
+.library-empty code { max-width: 199px; font-size: 7px; color: #959595; overflow-wrap: anywhere; }
+.playback-controls button:disabled { cursor: default; opacity: .4; background: #fff; }
+.playback-error { margin: 0; font-size: 7px; line-height: 10px; color: #9e3f3f; text-align: center; }

@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-load-library"
+description = "Read the app-managed local music folder and its audio metadata."
+commands.allow = ["load_library"]
