@@ -1,4 +1,9 @@
 [[permission]]
-identifier = "allow-load-library"
-description = "Read the app-managed local music folder and its audio metadata."
-commands.allow = ["load_library"]
+identifier = "allow-library"
+description = "Load saved songs and import MP3 bytes into the managed SQLite library."
+commands.allow = ["load_library", "import_song", "set_upload_ready"]
+
+[[permission]]
+identifier = "allow-load-test"
+description = "Diagnostics commands registered only in the opt-in load-test binary."
+commands.allow = ["load_test_config", "load_test_begin", "load_test_export"]

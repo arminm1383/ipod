@@ -11,6 +11,7 @@ export function usePlayback(track, selection, onEnded) {
 
   useEffect(() => {
     const element = new Audio();
+    element.preload = 'metadata';
     audio.current = element;
     const updateTime = () => setElapsed(element.currentTime);
     const updateDuration = () => {
@@ -58,15 +59,18 @@ export function usePlayback(track, selection, onEnded) {
     return () => { active = false; element.pause(); };
   }, [playing, track, selection]);
 
-  const seekBy = seconds => {
+  // Moves playback to a point in the song, in seconds, kept within the song.
+  const seekTo = seconds => {
     const element = audio.current;
     if (!track || element.readyState < 1) return;
     const end = Number.isFinite(element.duration) ? element.duration : duration;
-    element.currentTime = Math.max(0, Math.min(end, element.currentTime + seconds));
+    element.currentTime = Math.max(0, Math.min(end, seconds));
     setElapsed(element.currentTime);
   };
+  // Moves playback by a number of seconds from where it is now (holding rewind or fast-forward).
+  const seekBy = seconds => seekTo((audio.current?.currentTime ?? 0) + seconds);
 
-  return { playing, elapsed, duration, error, seekBy, toggle: () => {
+  return { playing, elapsed, duration, error, seekTo, seekBy, toggle: () => {
     if (track) { setError(''); setPlaying(value => !value); }
   } };
 }

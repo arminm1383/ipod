@@ -34,6 +34,17 @@ describe('album organization', () => {
     expect(albums[0].cover).toBe('/Artwork/cover.jpg');
   });
 
+  it('groups by persisted album IDs and orders by filenames rather than UUIDs', () => {
+    const albums = groupAlbums([
+      song('aaa', { albumId: 'album-1', filename: '10.mp3' }),
+      song('zzz', { albumId: 'album-1', filename: '2.mp3' }),
+      song('bbb', { albumId: 'album-2', filename: '1.mp3' }),
+    ]);
+    expect(albums).toHaveLength(2);
+    expect(albums[0].id).toBe('album-1');
+    expect(albums[0].tracks.map(track => track.id)).toEqual(['zzz', 'aaa']);
+  });
+
   it('advances within an album and across album boundaries in both directions', () => {
     const albums = groupAlbums([song('one'), song('two'), song('three', { album: 'Next Album' })]);
     expect(advanceTrack(albums, 0, 0, 1)).toEqual({ albumIndex: 0, trackIndex: 1, albumStep: 0 });
@@ -41,4 +52,15 @@ describe('album organization', () => {
     expect(advanceTrack(albums, 1, 0, -1)).toEqual({ albumIndex: 0, trackIndex: 1, albumStep: -1 });
     expect(advanceTrack(albums, 1, 0, 1)).toEqual({ albumIndex: 0, trackIndex: 0, albumStep: 1 });
   });
+});
+
+it('treats straight/curly/missing apostrophes as the same title without losing edition words', () => {
+  const albums = groupAlbums([
+    song('one', { album: "Mama's Gun" }),
+    song('two', { album: 'Mama’s Gun' }),
+    song('three', { album: 'Mamas Gun' }),
+    song('four', { album: "Mama's Gun (Deluxe)" }),
+  ]);
+  expect(albums).toHaveLength(2);
+  expect(albums.find(album => album.tracks.length === 3)).toBeTruthy();
 });

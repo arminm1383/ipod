@@ -1,0 +1,22 @@
+{
+  "identifier": "com.pocket-ipod.loadtest",
+  "app": {
+    "security": {
+      "capabilities": [
+        {
+          "identifier": "load-test",
+          "windows": [
+            "main"
+          ],
+          "permissions": [
+            "core:window:allow-start-dragging",
+            "allow-library",
+            "allow-load-test",
+            "core:event:allow-listen",
+            "core:event:allow-unlisten"
+          ]
+        }
+      ]
+    }
+  }
+}

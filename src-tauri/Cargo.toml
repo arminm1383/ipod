@@ -13,8 +13,25 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
+[features]
+default = []
+load-test = ["dep:serde_json"]
+
 [dependencies]
-tauri = { version = "2", features = ["macos-private-api", "protocol-asset"] }
+tauri = { version = "2", features = ["macos-private-api", "tray-icon"] }
 serde = { version = "1", features = ["derive"] }
 lofty = "0.26"
-tauri-plugin-opener = "2"
+rusqlite = { version = "0.38", features = ["bundled"] }
+uuid = { version = "1", features = ["v4"] }
+sha2 = "0.10"
+unicode-normalization = "0.1"
+regex = "1"
+serde_json = { version = "1", optional = true }
+percent-encoding = "2"
+tauri-plugin-dialog = "2"
+
+# Window placement over full-screen apps (src/overlay.rs). The same versions and a subset of the features
+# tao and wry already build, so nothing new is compiled.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSResponder", "NSWindow", "NSPanel"] }

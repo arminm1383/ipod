@@ -1,9 +1,11 @@
 // Normalize tag spelling/formatting while preserving meaningful edition words.
 const normalize = value => (value || '').normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const normalizeTitle = value => normalize((value || '').replace(/['‘’ʼ＇]/gu, ''));
 const albumArtist = track => track.albumArtist?.trim() || track.artist.replace(/\s+(?:feat\.?|ft\.?|featuring)\s+.*$/i, '').trim();
 const naturalOrder = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 const trackOrder = (a, b) => (a.discNumber || 1) - (b.discNumber || 1)
   || (a.trackNumber || Infinity) - (b.trackNumber || Infinity)
+  || naturalOrder.compare(a.filename || a.id, b.filename || b.id)
   || naturalOrder.compare(a.id, b.id);
 
 export function groupAlbums(tracks) {
@@ -11,7 +13,7 @@ export function groupAlbums(tracks) {
   for (const track of tracks) {
     const title = track.album?.trim().replace(/\s+/g, ' ') || 'Local collection';
     const artist = albumArtist(track) || 'Unknown artist';
-    const key = JSON.stringify([normalize(title), normalize(artist)]);
+    const key = track.albumId || JSON.stringify([normalizeTitle(title), normalize(artist)]);
     if (!groups.has(key)) groups.set(key, { id: key, title, artist, tracks: [] });
     groups.get(key).tracks.push(track);
   }

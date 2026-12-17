@@ -15,11 +15,10 @@
       {
         "label": "main",
         "title": "iPod",
-        "width": 266,
-        "height": 256,
-        "center": true,
-        "visible": true,
-        "focus": true,
+        "width": 288,
+        "height": 216,
+        "visible": false,
+        "focus": false,
         "resizable": false,
         "maximizable": false,
         "minimizable": false,
@@ -33,14 +32,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost; media-src 'self' asset: http://asset.localhost; connect-src 'self' ipc: http://ipc.localhost",
-      "assetProtocol": {
-        "enable": true,
-        "scope": [
-          "$APPLOCALDATA/Music/**",
-          "$APPLOCALDATA/Artwork/**"
-        ]
-      }
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' ipod: http://ipod.localhost; media-src 'self' ipod: http://ipod.localhost; connect-src 'self' ipc: http://ipc.localhost"
     }
   },
   "bundle": {

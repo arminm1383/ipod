@@ -3,34 +3,263 @@
   color: #000;
   background: transparent;
   font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
 }
 
 * { box-sizing: border-box; }
 html, body, #root { margin: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; }
 body { user-select: none; -webkit-user-select: none; }
 
+/* What the menu-bar icon drops down (src-tauri/src/tray.rs), with room around it for its shadows: 6px
+   above (the window sits right under the menu bar, so this is the gap below it) and 12px at the sides and
+   below. The window is exactly 288 x 216. */
 .widget {
   width: 100%;
   height: 100%;
-  padding: 12px;
+  padding: 6px 12px 12px;
+}
+
+/* The iPod (Bezel.jsx): a silver iPod classic's face around its screen, 264 x 198, built from CSS and an
+   SVG noise filter. Its tones and proportions are measured from photographs of the silver model:
+   - the polished stainless-steel back shows only as a faint highlight at the very edge;
+   - the anodised aluminium face is a neutral silver, brightest at the top, with a fine bead-blasted grain;
+     its slightly bevelled edge rolls off to dark at the lip, across most of the margin at the sides and a
+     little faster at the top;
+   - the white LCD has subtly rounded 2px corners and meets the textured metal directly;
+   - the metal face uses directional brushing, generated grain and sparse paired scratches, strongest
+     at the perimeter. A narrow polished rim catches sharper alternating reflections.
+   The textured face extends 13px inward to the LCD, including the former black surround.
+   The light follows the pointer (Bezel.jsx sets --light-x and --light-y, each -1 to 1 across the body):
+   the sheen on the face, the shading of its bevelled edge, the reflections in the steel and the glare on
+   the glass all move with it, by transform alone, so following the pointer repaints nothing. */
+.ipod {
+  --light-x: -.3;
+  --light-y: -.7;
+  --radius: 20px;
+  --lip: 1.4px; /* the steel's edge, around the face */
+  --bezel: 13px; /* metal extends into the former 4px black surround */
+  --mask: 0px; /* no black surround; preserve the 238 x 172 LCD */
+  --screen-scale: .854871; /* preserve the reference artwork/type scale; card height hugs each view */
+  position: relative;
+  width: 264px;
+  height: 198px;
+  border-radius: var(--radius);
+  overflow: hidden;
+  isolation: isolate;
+  /* A hairline to part the steel from the wallpaper, and the body's shadow on what is behind it. */
+  box-shadow: 0 0 0 .5px #00000024, 0 1px 1.5px #00000033, 0 3px 8px #00000024;
+}
+.ipod [aria-hidden="true"], .ipod [aria-hidden="true"] * { pointer-events: none; }
+
+/* The steel lip: a mirror finish, so it shows the room as soft bands of light, brightest toward the light,
+   which slide along the edge as the light moves. From the front it is only an edge, so its bands are
+   faint. */
+.ipod-rim { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; background: #93979b; }
+.ipod-rim-reflection {
+  position: absolute;
+  inset: -90px -50px;
+  /* At rest the top is brightest, then the left, then the bottom; the right, away from the light, least. */
+  background: conic-gradient(from 17deg,
+    #f8f9fa, #b7bcc1 7%, #f3f5f6 12%, #777d83 18%, #c7ccd0 23%,
+    #f4f6f7 29%, #8f969d 35%, #d6dadd 42%, #fafbfc 49%,
+    #9ba1a6 57%, #e4e7e9 63%, #747b82 70%, #c9cdd1 77%,
+    #fbfcfd 84%, #a9afb5 91%, #f8f9fa);
+  transform: rotate(calc(var(--light-x) * 30deg + var(--light-y) * 12deg));
+  will-change: transform;
+}
+
+/* The anodised aluminium face, inside the lip: a neutral silver, a little brighter at the top. */
+.ipod-face {
+  position: absolute;
+  inset: var(--lip);
+  border-radius: calc(var(--radius) - var(--lip));
+  overflow: hidden;
+  isolation: isolate;
+  background:
+    repeating-linear-gradient(92deg, #ffffff12 0 .4px, #00000009 .4px .8px, #0000 .8px 2.3px),
+    linear-gradient(112deg, #eef0f1, #d4d7d9 22%, #e6e8e9 47%, #c9cdd0 78%, #e4e6e8);
+  box-shadow: inset 0 .6px .6px #ffffffd9, inset .5px 0 1px #ffffff66,
+    inset -.6px -.8px 1.2px #454b5159;
+}
+/* Bead-blasted grain: fine noise, mid-grey on average, overlaid at low strength so it lightens and darkens
+   the face evenly. It is drawn at the screen's own resolution. */
+.ipod-grain { position: absolute; inset: 0; display: block; opacity: .25; mix-blend-mode: overlay; }
+/* Coarser contrasting noise adds shallow pitting and uneven oxidation over the fine grain. */
+.ipod-patina { position: absolute; inset: 0; display: block; opacity: .12; mix-blend-mode: multiply; }
+.ipod-face::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: .5;
+  background: radial-gradient(ellipse at 2% 98%, #5e554d4a, #0000 24%),
+    radial-gradient(ellipse at 98% 3%, #6e747c38, #0000 18%),
+    radial-gradient(ellipse at 3% 4%, #ffffff73, #0000 22%),
+    radial-gradient(ellipse at 96% 97%, #79736b40, #0000 20%);
+  box-shadow: inset 0 0 1.5px .5px #6a62594d;
+}
+/* Wear stays on the metal, beneath the window. Subpixel paired strokes read as shallow
+   scratches rather than painted marks; sparse corner scuffs soften the manufactured finish. */
+.ipod-wear { position: absolute; inset: 0; fill: none; pointer-events: none; opacity: .5; }
+.ipod-scuffs { stroke: #fff; stroke-width: .65; stroke-linecap: round; opacity: .55; }
+.ipod-scuffs path + path { stroke: #5e6469; stroke-width: .4; opacity: .65; }
+.ipod-scratches { stroke-width: .45; stroke-linecap: round; }
+.ipod-scratches path:first-child { stroke: #495159; opacity: .4; }
+.ipod-scratches path + path { stroke: #fff; opacity: .75; }
+.ipod-handling-marks { fill: none; stroke: #fff; stroke-width: .4; stroke-linecap: round; opacity: .48; }
+.ipod-handling-marks path:nth-child(3n) { stroke: #555b5e; opacity: .65; }
+.ipod-handling-marks path:nth-child(5n) { stroke-width: .7; opacity: .7; }
+/* The light's broad, soft reflection on the satin aluminium. */
+.ipod-sheen {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 340px;
+  height: 250px;
+  margin: -125px 0 0 -170px;
+  background: radial-gradient(closest-side, #ffffff66, #ffffff21 55%, #fff0);
+  transform: translate(calc(var(--light-x) * 90px), calc(var(--light-y) * 70px));
+  will-change: transform;
+}
+/* The bevelled edge, rolling off from the face to dark at the lip. The shadow ring is larger than the face
+   and moves toward the light, so the edge that faces the light rolls off less and the far edge more. At
+   rest its hole is the face's own edge at the top. */
+.ipod-bevel {
+  --shift: 1.2px; /* how far the shading follows the light up and down; across, half as far */
+  position: absolute;
+  inset: -4px;
+  border-radius: calc(var(--radius) - var(--lip) + 4px);
+  box-shadow: inset 0 0 4px calc(3px + .5 * var(--shift)) #333c4561;
+  transform: translate(calc(var(--light-x) * var(--shift) / 2), calc(var(--light-y) * var(--shift)));
+  will-change: transform;
+}
+/* The sides are bevelled further in than the top and bottom. */
+.ipod-bevel::before {
+  content: '';
+  position: absolute;
+  inset: -40px 4px;
+  box-shadow: inset 0 0 8px 6px #00000014;
+}
+
+/* Simple concentric curves: 11px outside minus the 4px surround gives 7px inside. */
+.ipod-window {
+  position: absolute;
+  inset: calc(var(--bezel) - 4px);
+  overflow: hidden;
+  border-radius: 11px;
+  background: linear-gradient(145deg, #555657, #414345 45%, #505254);
+  box-shadow: 0 0 1px .3px #5f62654d, inset 0 .5px 1px #ffffff1a;
+}
+/* The screen: white, like the iPod's lit LCD, holding the card scaled down evenly and centred. */
+.ipod-screen { position: absolute; inset: 4px; overflow: hidden; border-radius: 7px; background: #fff; }
+.ipod-screen > .card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  margin-left: calc(264px * var(--screen-scale) / -2);
+  transform-origin: 0 0;
+  transform: scale(var(--screen-scale)) translateY(-50%);
+}
+/* The glass over the mask and the screen: the screen's edge fades softly into the mask, and a broad
+   diagonal glare, as in Apple's photographs, crosses its right side. The glare shows mostly on the mask
+   and the album art; on the white screen it is all but invisible. */
+.ipod-glass { position: absolute; inset: 0; overflow: hidden; }
+.ipod-glare {
+  position: absolute;
+  inset: -20px -60px;
+  background: linear-gradient(112deg, #fff0 54%, #ffffff0f 54.4%, #ffffff1a 78%, #ffffff0d);
+  transform: translateX(calc(var(--light-x) * 18px));
+  will-change: transform;
+}
+
+/* The screen contents hug the shared view and controls. Equal block padding and vertical
+   centring in .ipod-screen keep the stack balanced after removing the upload toolbar. The iPod's
+   body/screen and reference artwork/type scale remain fixed across views. */
+.card {
+  --controls: 19.2px;
+  width: 264px;
+  height: auto;
+  padding: 16px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: #fff;
+  overflow: hidden;
+}
+.card-view {
+  flex: 0 0 auto;
+  /* Cover Flow: 92px artwork + 8px gap + 14px title + 6.2px optical padding.
+     Give every page this same space so the controls never shift on navigation. */
+  min-height: 120.2px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
-  cursor: grab;
+  justify-content: center;
 }
-
-.cover-card, .playback-controls, .now-playing {
-  background: #fff;
-  border-radius: 20px;
-  box-shadow: 0 0 0 1px #bfbdbd, 0 0 0 .5px #ededed0d, 0 1px 2px #2828280d, 0 0 0 2px #12121205;
-  flex-shrink: 0;
+/* Feedback participates in the hug layout only when present; there is no empty toolbar row.
+   Keep even the tallest view plus three feedback lines inside the fixed LCD. */
+.card:has(.card-messages) { padding-block: 4px; gap: 6px; }
+.card-messages {
+  flex: 0 0 auto;
+  min-width: 0;
+  max-height: 30px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   overflow: hidden;
 }
+.card-messages > * {
+  max-width: 100%;
+  margin: 0;
+  font-size: 8px;
+  line-height: 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.import-progress { display: flex; align-items: center; gap: 4px; color: #737373; }
+.import-progress .loading-dots { --dot: 3px; }
+.library-error, .playback-error { color: #9e3f3f; }
 
-.cover-card { width: 242px; height: 174px; padding: 8px 21.5px; }
-.cover-display { width: 199px; height: 120px; }
-.covers { width: 100%; height: 100%; position: relative; perspective: 400px; }
+/* The covers and title (Figma 60:666's children), 8px apart. The 92px covers window (below) starts 6.2px
+   above the covers' top edges. Figma pads the column's bottom by as much, so that empty strip is left out
+   of the centring, and the covers and title sit 9.1px clear of the rows above and below. */
+.cover-flow {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 6.2px;
+}
+/* Frame 27:757: the 198 x 92 Cover Flow window. The live 199 x 120 flow is scaled evenly to its width
+   (198/199), so the covers span the window as in the mockup while staying square (79.6px; the mockup
+   stretches its capture sideways only). The covers are centred in the window's height (the flow's covers
+   are centred 60px down: 46 - 60 x 198/199 = -13.698), leaving the top of their reflections below. The
+   flow keeps its geometry, motion and reflections and is scaled as a whole.
+   It is driven by gestures (CoverFlow.jsx): scroll, or hold and drag, to browse; press a cover to play it.
+   While a drag is under way the covers follow the pointer directly, then ease onto the nearest cover. */
+.cover-display {
+  position: relative;
+  width: 198px;
+  height: 92px;
+  flex-shrink: 0;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+}
+.cover-display[data-dragging="true"] { cursor: grabbing; }
+.cover-display[data-dragging="true"] .cover { transition: none; }
+.covers {
+  position: absolute;
+  top: -13.698px;
+  left: 0;
+  width: 199px;
+  height: 120px;
+  perspective: 400px;
+  transform: scale(.994975);
+  transform-origin: 0 0;
+}
 .cover {
   position: absolute;
   left: calc(50% - 40px);
@@ -41,55 +270,54 @@ body { user-select: none; -webkit-user-select: none; }
   transition: transform 320ms cubic-bezier(.22, .7, .25, 1);
   will-change: transform;
   -webkit-box-reflect: below 1px linear-gradient(transparent 65%, #fff3);
-  pointer-events: none;
 }
-.cover img { display: block; width: 80px; height: 80px; object-fit: cover; }
-.album-title { width: 199px; margin: 0; font-size: 8px; font-weight: 400; line-height: 20px; text-align: center; }
-
-.playback-controls { display: flex; align-items: center; gap: 10px; padding: 8px 24px; }
-.playback-controls button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 8px;
-  width: 30px;
-  height: 30px;
-  border: 0;
-  border-radius: 10px;
-  background: #fff;
-  color: #787878;
-  box-shadow: 0 0 0 2px #12121205, 0 1px 2px #2828280d;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
+.cover img { display: block; width: 80px; height: 80px; object-fit: cover; -webkit-user-drag: none; }
+.album-title {
+  max-width: 198px;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 14px; /* Figma's "normal" line box for SF Pro 12 */
+  color: #3b3e40;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.playback-controls button:hover { background: #f6f6f6; }
-.playback-controls button:active { background: #ededed; }
-.playback-controls button:focus-visible { outline: 2px solid #929292; outline-offset: 3px; }
-.playback-controls img { display: block; pointer-events: none; }
-.playback-controls svg { display: block; fill: currentColor; }
-.rewind-icon { transform: scaleX(-1); }
 
 @media (prefers-reduced-motion: reduce) { .cover { transition: none; } }
 
-/* Now Playing: grid keeps the text/artwork row independent of the timeline. */
+/* Now Playing (Figma 8:1823) in the view: the album cover (74 x 82) and the song details (77px wide) side by
+   side, 26px apart, over the progress bar, 12px below. The block is centred in the view. */
 .now-playing {
-  width: 242px;
-  height: 174px;
-  padding: 32px 26px 27px;
+  --track-width: min(224px, calc(100% - 24px));
+  /* Fixed rows keep the scrubber anchored as titles, artwork and duration change. */
   display: grid;
-  grid-template-rows: minmax(0, 1fr) 13px;
-  row-gap: 18px;
+  width: 100%;
+  height: 120.2px;
+  /* Resolve child percentages against the full view, not an intrinsic auto column. */
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 82px 13px;
+  justify-items: center;
+  align-content: center;
+  gap: 12px;
   animation: reveal-track 180ms ease-out;
 }
+/* The details come first in the document, for screen readers; the cover is drawn first, on the left. */
 .now-playing-content {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 74px;
-  column-gap: 22px;
-  align-items: center;
+  width: var(--track-width);
+  height: 82px;
   min-height: 0;
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: flex-start;
+  gap: 26px;
 }
+/* The first line starts 13px below the cover's top edge. */
 .selected-track {
+  flex: 1 1 0;
   min-width: 0;
+  padding-top: 13px;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -100,12 +328,17 @@ body { user-select: none; -webkit-user-select: none; }
   font-weight: 700;
   line-height: 14px;
 }
+/* The title wraps only between words, onto at most two lines. A word is never split: one too long for
+   the column ends in an ellipsis instead, as the artist and album lines do. */
 .selected-track h1 {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
+  text-overflow: ellipsis;
 }
 .selected-track p {
   color: #6e6d6d;
@@ -113,33 +346,46 @@ body { user-select: none; -webkit-user-select: none; }
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.selected-artwork {
-  width: 74px;
-  height: 82px;
-  display: grid;
-  place-items: center;
-}
+/* Figma 8:1836: the playing album's cover turned in perspective, as an iPod shows it, with a reflection.
+   The mockup's quad (left edge 82 tall, right edge 75.1, 74 wide; corners 0,0 / 74,2.504 / 74,77.618 /
+   0,82) is exactly a 78.41px square cover rotated 19.61deg about its vertical axis under a 300.25px
+   perspective whose vanishing point sits 10.69px above the cover's centre, placed as below. The
+   reflection, like the Cover Flow's, fades out within the 12px above the progress track. */
+.selected-artwork { position: relative; flex-shrink: 0; width: 74px; height: 82px; }
 .selected-artwork img {
+  position: absolute;
+  left: -.5817px;
+  top: 1.3068px;
   display: block;
-  width: 74px;
-  height: 74px;
-  object-fit: contain;
+  width: 78.4064px;
+  height: 78.4064px;
+  object-fit: cover;
+  transform-origin: 50% calc(50% - 10.692px);
+  transform: perspective(300.25px) rotateY(19.6118deg);
+  -webkit-box-reflect: below 1px linear-gradient(transparent 86%, #ffffff4d);
   pointer-events: none;
 }
 .playback-progress {
   position: relative;
-  justify-self: center;
-  width: 171px;
-  max-width: 100%;
+  flex-shrink: 0;
+  width: var(--track-width);
   height: 13px;
   border-radius: 10px;
   background: #fafafa;
-  box-shadow: inset 0 0 0 1px #ededed80;
   overflow: hidden;
   isolation: isolate;
+  cursor: pointer;
+  touch-action: none;
 }
-/* Keep the outer half-opacity stroke visible over both empty and filled track. */
-.playback-progress::after {
+/* The bar is a slider: press or drag along it to scrub, and the fill follows the pointer directly;
+   the song moves there on release. Focused from the keyboard, the arrow keys move it 5 seconds. */
+.playback-progress[data-scrubbing="true"] .playback-progress-fill { transition: none; }
+.playback-progress:focus { outline: none; }
+.playback-progress:focus-visible { outline: 2px solid #929292; outline-offset: 2px; }
+/* Figma stacks each layer as fill, then inner shadow, then stroke, and the fill (8:1920) above the track
+   (8:1890) on the same bounds. So the track's 1px #EDEDED stroke at 50% lies beneath the fill, and the
+   fill's gradient and inner shadow cover its full 13px shape, under its own stroke. */
+.playback-progress::before, .playback-progress-fill::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -148,24 +394,130 @@ body { user-select: none; -webkit-user-select: none; }
   pointer-events: none;
 }
 .playback-progress-fill {
+  position: relative;
   height: 100%;
-  border: 1px solid #ededed80;
   border-radius: inherit;
   background: linear-gradient(180deg, #00a2ef 0%, #00a9f2 63.528%, #29daf7 100%);
   box-shadow: inset 0 -4px 5px 2px #dad4d44d;
   transition: width 120ms linear;
 }
 /* A true zero state has no leftover blue stroke at the start of a song. */
-.playback-progress-fill[data-empty="true"] { border-width: 0; }
+.playback-progress-fill[data-empty="true"] { visibility: hidden; }
 @keyframes reveal-track { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
   .now-playing { animation: none; }
   .playback-progress-fill { transition: none; }
 }
 
-.library-empty { height: 158px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; text-align: center; }
+.library-empty { display: flex; flex-direction: column; align-items: center; gap: 9px; text-align: center; }
 .library-empty p { margin: 0; font-size: 12px; font-weight: 600; }
 .library-empty small { font-size: 9px; color: #737373; line-height: 1.4; }
-.library-empty code { max-width: 199px; font-size: 7px; color: #959595; overflow-wrap: anywhere; }
-.playback-controls button:disabled { cursor: default; opacity: .4; background: #fff; }
-.playback-error { margin: 0; font-size: 7px; line-height: 10px; color: #9e3f3f; text-align: center; }
+
+/* Default state, an empty library (Figma 16:320, frame 16:322): the upload glyph (24:700, 46.625 x 59.025)
+   over "Click to Upload Tracks" (24:702: SF Pro Bold 12, #AEB3B6), a column with a 10px gap, centred in
+   the view. The whole card is the target: the label's ::before stretches over it, under the controls. */
+.upload-tracks { display: flex; flex-direction: column; align-items: center; gap: 10px; cursor: pointer; }
+.upload-tracks::before { content: ''; position: absolute; inset: 0; }
+.upload-tracks img { display: block; flex-shrink: 0; }
+/* Figma lays the label out in a 14px line box (WebKit's "normal" is 15px). */
+.upload-label { font-size: 12px; font-weight: 700; line-height: 14px; color: #aeb3b6; white-space: nowrap; }
+.upload-tracks input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.upload-tracks:not(:has(:disabled)):active { opacity: .6; }
+.upload-tracks:has(:disabled) { cursor: default; }
+.upload-tracks:has(:focus-visible)::before { box-shadow: inset 0 0 0 2px #00a2ef; }
+/* Loading, after the Marked reference "A running command label that shimmers" (frame-measured at 60fps).
+   Dots: each fades from full to 18% ink and back every 0.8s, eased, each 0.133s behind the one on its
+   left, so the dark beat travels left to right; the offsets reproduce the reference's first frame.
+   Label: a darker band sweeps across it once every 2.5s. It enters 0.57 label-widths off the left edge,
+   crosses at a constant one width per 0.95s, leaves 1.43 widths in, and rests until the next pass. The
+   band peaks at the reference's ink ratio (base = 73% of peak) and falls off over 0.42 widths each side,
+   on its measured profile. Sizes are relative to the label, so the sweep reads the same at any width. */
+.loading-dots { --dot: 8px; display: flex; gap: calc(var(--dot) / 2); }
+.loading-dots span {
+  width: var(--dot);
+  height: var(--dot);
+  border-radius: 50%;
+  background: #aeb3b6;
+  animation: loading-dot .8s ease-in-out infinite both;
+}
+.loading-dots span:nth-child(1) { animation-delay: -.267s; }
+.loading-dots span:nth-child(2) { animation-delay: -.133s; }
+@keyframes loading-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .185; }
+}
+.upload-tracks[data-busy="true"] { cursor: default; }
+.upload-tracks[data-busy="true"] .upload-label {
+  color: transparent;
+  background: linear-gradient(90deg, #aeb3b6 36%, #a7adb0 39.33%, #a0a6a9 42.33%, #9aa0a4 44.33%, #959c9f 47.83%,
+    #90979b 50%, #959c9f 52.17%, #9aa0a4 55.67%, #a0a6a9 57.67%, #a7adb0 60.67%, #aeb3b6 64%);
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: label-shimmer 2.5s linear infinite;
+}
+@keyframes label-shimmer {
+  0% { background-position: 103.5% 0; }
+  76%, 100% { background-position: 3.5% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loading-dots span, .upload-tracks[data-busy="true"] .upload-label { animation: none; }
+  .upload-tracks[data-busy="true"] .upload-label { color: #aeb3b6; background: none; }
+}
+/* Playback controls (Figma 65:695): MENU (72:733), rewind (72:747), play/pause (72:778) and fast-forward
+   (72:727), centred with 6.4px between them. MENU is 39.2 x 19.2 and the others 36 x 19.2.
+   - Faces: pills (80px radius) filled #aeb3b6 at 24%, under a 0.4px-spread 1.6px-blur #121212 glow at 2%
+     and a 0.8px-down 1.6px-blur #282828 drop at 5%; 6.4px of padding; clipped.
+   - Glyphs: the Figma vectors at their own size, centred: MENU's frame is 21.6 x 10.4, the others 19.2 x
+     10.4. Play/pause is the iPod's own ▶II, whichever the button does (its label says which).
+   - Flips: MENU's and rewind's glyphs are drawn mirrored on horizontally flipped buttons (rewind is the
+     fast-forward glyph), so those two buttons are flipped whole; the faces are symmetric. Play/pause is
+     flipped twice in Figma (button and glyph), which is no flip: its glyph sits 2.8px in and 1.6px down
+     in its frame.
+   Hover and press darken the button a step (a brightness filter, no transition). */
+.playback-controls {
+  position: relative; /* above the empty library's upload target */
+  height: var(--controls);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6.4px;
+}
+.playback-controls button {
+  width: 36px;
+  height: var(--controls);
+  padding: 6.4px;
+  border: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 80px;
+  background: #aeb3b63d;
+  box-shadow: 0 0 1.6px .4px #12121205, 0 .8px 1.6px #2828280d;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+/* Updated Figma MENU (60:566): preserve the original slot so adjacent controls stay put. */
+.playback-controls .menu-slot { width: 39.2px; height: var(--controls); flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+.playback-controls .menu-button {
+  width: 34px;
+  height: 24px;
+  flex-shrink: 0;
+  padding: 0;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 0 0 2px #12121205, 0 1px 2px #2828280d;
+}
+.playback-controls .menu-glyph { position: relative; width: 28px; height: 12px; }
+.playback-controls .menu-glyph img { position: absolute; left: 0; top: 0; }
+.playback-controls .rewind { transform: scaleX(-1); }
+.playback-controls img { display: block; flex-shrink: 0; pointer-events: none; }
+.playback-controls .glyph-frame { position: relative; flex-shrink: 0; width: 19.2px; height: 10.4px; }
+.playback-controls .glyph-frame img { position: absolute; left: 2.8px; top: 1.6px; }
+
+.playback-controls button:hover { filter: brightness(.97); }
+.playback-controls button:active { filter: brightness(.93); }
+.playback-controls button:focus { outline: none; }
+.playback-controls button:focus-visible { outline: 2px solid #929292; outline-offset: 3px; }

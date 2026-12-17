@@ -3,3 +3,5 @@ dist/
 .DS_Store
 src-tauri/target/
 src-tauri/gen/schemas/
+perf/
+__pycache__/
